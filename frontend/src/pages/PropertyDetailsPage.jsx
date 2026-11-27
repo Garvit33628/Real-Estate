@@ -1,10 +1,12 @@
 import InquiryForm from '../components/InquiryForm';
+import BookingPaymentPanel from '../components/BookingPaymentPanel';
 import SiteHeader from '../components/SiteHeader';
 import { formatNpr } from '../utils/formatters';
 
 const propertyStatusLabels = {
   for_sale: 'For sale',
   for_rent: 'For rent',
+  reserved: 'Reserved',
   sold: 'Sold',
   rented: 'Rented',
 };
@@ -16,6 +18,7 @@ function PropertyDetailsPage({
   onNavigateAuth,
   onBrowseProperties,
   onViewFavorites,
+  onViewBookings,
   onOpenAdmin,
   onToggleFavorite,
   onBack,
@@ -31,6 +34,7 @@ function PropertyDetailsPage({
         onNavigateAuth={onNavigateAuth}
         onBrowseProperties={onBrowseProperties}
         onViewFavorites={onViewFavorites}
+        onViewBookings={onViewBookings}
         onOpenAdmin={onOpenAdmin}
         onLogout={onLogout}
       />
@@ -93,7 +97,13 @@ function PropertyDetailsPage({
             )}
           </div>
 
-          <aside className="lg:sticky lg:top-5">
+          <aside className="flex flex-col gap-5 lg:sticky lg:top-5">
+            <BookingPaymentPanel
+              propertyId={property._id}
+              propertyStatus={property.status}
+              user={user}
+              onNavigateAuth={onNavigateAuth}
+            />
             <InquiryForm propertyId={property._id} user={user} />
           </aside>
         </div>

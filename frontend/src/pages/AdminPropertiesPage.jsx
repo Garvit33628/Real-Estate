@@ -9,6 +9,7 @@ function AdminPropertiesPage({
   onNavigateAuth,
   onBrowseProperties,
   onViewFavorites,
+  onViewBookings,
   onOpenAdmin,
   onLogout,
   onNotify,
@@ -87,6 +88,7 @@ function AdminPropertiesPage({
         onNavigateAuth={onNavigateAuth}
         onBrowseProperties={onBrowseProperties}
         onViewFavorites={onViewFavorites}
+        onViewBookings={onViewBookings}
         onOpenAdmin={onOpenAdmin}
         onLogout={onLogout}
       />

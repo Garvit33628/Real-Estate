@@ -21,6 +21,7 @@ const propertyTypeLabels = {
 const propertyStatusLabels = {
   for_sale: 'For sale',
   for_rent: 'For rent',
+  reserved: 'Reserved',
   sold: 'Sold',
   rented: 'Rented',
 };
@@ -35,6 +36,7 @@ function PropertiesPage({
   onNavigateAuth,
   onBrowseProperties,
   onViewFavorites,
+  onViewBookings,
   onOpenAdmin,
   onSelectProperty,
   onToggleFavorite,
@@ -102,6 +104,7 @@ function PropertiesPage({
         onNavigateAuth={onNavigateAuth}
         onBrowseProperties={onBrowseProperties}
         onViewFavorites={onViewFavorites}
+        onViewBookings={onViewBookings}
         onOpenAdmin={onOpenAdmin}
         onLogout={onLogout}
       />

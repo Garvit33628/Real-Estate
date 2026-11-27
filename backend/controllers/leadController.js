@@ -1,5 +1,6 @@
 import Lead from '../models/Lead.js';
 import Property from '../models/Property.js';
+import { sendInquiryEmail } from '../utils/mailService.js';
 
 export const createLead = async (req, res) => {
   try {
@@ -22,10 +23,20 @@ export const createLead = async (req, res) => {
       assignedStaff,
     });
 
+    let emailNotification = null;
+    try {
+      await sendInquiryEmail({ lead, property });
+      emailNotification = 'sent';
+    } catch (emailError) {
+      console.error('Inquiry email failed:', emailError.message);
+      emailNotification = 'failed';
+    }
+
     res.status(201).json({
       success: true,
       message: 'Inquiry submitted successfully!',
       data: lead,
+      emailNotification,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

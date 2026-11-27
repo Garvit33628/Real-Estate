@@ -5,6 +5,7 @@ function LandingPage({
   onNavigateAuth,
   onBrowseProperties,
   onViewFavorites,
+  onViewBookings,
   onOpenAdmin,
   onLogout,
 }) {
@@ -15,6 +16,7 @@ function LandingPage({
         onNavigateAuth={onNavigateAuth}
         onBrowseProperties={onBrowseProperties}
         onViewFavorites={onViewFavorites}
+        onViewBookings={onViewBookings}
         onOpenAdmin={onOpenAdmin}
         onLogout={onLogout}
       />

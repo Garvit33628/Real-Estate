@@ -19,6 +19,10 @@ export const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'User no longer exists' });
       }
 
+      if ((decoded.tokenVersion ?? 0) !== (req.user.tokenVersion ?? 0)) {
+        return res.status(401).json({ message: 'Session expired. Please log in again.' });
+      }
+
       next();
     } catch (error) {
       console.error(error);

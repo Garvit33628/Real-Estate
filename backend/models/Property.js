@@ -18,7 +18,7 @@ const propertySchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['for_sale', 'for_rent', 'sold', 'rented'],
+      enum: ['for_sale', 'for_rent', 'reserved', 'sold', 'rented'],
       default: 'for_sale',
     },
     price: {
@@ -76,6 +76,17 @@ const propertySchema = new mongoose.Schema(
     assignedStaff: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User', 
+    },
+    activeBooking: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Booking',
+      default: null,
+      select: false,
+    },
+    activeBookingExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
     },
     isFeatured: {
       type: Boolean,

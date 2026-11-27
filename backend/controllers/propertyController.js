@@ -1,4 +1,5 @@
 import Property from '../models/Property.js';
+import Booking from '../models/Booking.js';
 import { cloudinary } from '../utils/cloudinary.js';
 
 export const createProperty = async (req, res) => {
@@ -83,7 +84,8 @@ export const getProperties = async (req, res) => {
 
 export const updateProperty = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id);
+    const property = await Property.findById(req.params.id)
+      .select('+activeBooking +activeBookingExpiresAt');
 
     if (!property) {
       return res.status(404).json({ message: 'Property not found' });
@@ -99,7 +101,20 @@ export const updateProperty = async (req, res) => {
     if (title !== undefined) property.title = title;
     if (description !== undefined) property.description = description;
     if (type !== undefined) property.type = type;
-    if (status !== undefined) property.status = status;
+    if (status !== undefined && property.activeBooking && status !== 'reserved') {
+      const booking = await Booking.findById(property.activeBooking);
+      if (!booking || booking.status !== 'confirmed' || !['sold', 'rented'].includes(status)) {
+        return res.status(409).json({ message: 'A property with an active booking cannot change availability yet' });
+      }
+
+      booking.status = 'completed';
+      await booking.save();
+      property.activeBooking = undefined;
+      property.activeBookingExpiresAt = undefined;
+      property.status = status;
+    } else if (status !== undefined) {
+      property.status = status;
+    }
     if (price !== undefined) property.price = Number(price);
     if (bedrooms !== undefined) property.bedrooms = Number(bedrooms);
     if (bathrooms !== undefined) property.bathrooms = Number(bathrooms);
@@ -124,10 +139,14 @@ export const updateProperty = async (req, res) => {
 
 export const deleteProperty = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id);
+    const property = await Property.findById(req.params.id).select('+activeBooking');
 
     if (!property) {
       return res.status(404).json({ message: 'Property not found' });
+    }
+
+    if (property.activeBooking) {
+      return res.status(409).json({ message: 'A property with an active booking cannot be deleted' });
     }
 
     if (

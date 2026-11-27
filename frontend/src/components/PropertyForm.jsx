@@ -125,10 +125,20 @@ function PropertyForm({ property, onCreated, onUpdated, onCancelEdit }) {
           <span>Status</span>
           <div className="relative">
             <select className={`${fieldClass} appearance-none pr-10`} name="status" value={fields.status} onChange={handleChange}>
-              <option value="for_sale">For sale</option>
-              <option value="for_rent">For rent</option>
-              <option value="sold">Sold</option>
-              <option value="rented">Rented</option>
+              {fields.status === 'reserved' ? (
+                <>
+                  <option value="reserved">Reserved (active booking)</option>
+                  <option value="sold">Sold</option>
+                  <option value="rented">Rented</option>
+                </>
+              ) : (
+                <>
+                  <option value="for_sale">For sale</option>
+                  <option value="for_rent">For rent</option>
+                  <option value="sold">Sold</option>
+                  <option value="rented">Rented</option>
+                </>
+              )}
             </select>
             <span className="pointer-events-none absolute right-3 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b border-r border-gray-600" aria-hidden="true" />
           </div>

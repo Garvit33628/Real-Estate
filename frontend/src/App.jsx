@@ -3,7 +3,9 @@ import { getJson, postJson } from './utils/api';
 import NotificationToast from './components/NotificationToast';
 import AdminPropertiesPage from './pages/AdminPropertiesPage';
 import AuthPage from './pages/AuthPage';
+import BookingPaymentResultPage from './pages/BookingPaymentResultPage';
 import LandingPage from './pages/LandingPage';
+import MyBookingsPage from './pages/MyBookingsPage';
 import PropertyDetailsPage from './pages/PropertyDetailsPage';
 import PropertiesPage from './pages/PropertiesPage';
 
@@ -19,8 +21,28 @@ function getSavedUser() {
 }
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('landing');
-  const [authMode, setAuthMode] = useState('login');
+  const [paymentReturn] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const bookingId = params.get('bookingId');
+    const payment = params.get('payment');
+    if (!bookingId || !['success', 'failure'].includes(payment)) {
+      return null;
+    }
+
+    return {
+      bookingId,
+      encodedResponse: params.get('data') || '',
+    };
+  });
+  const [passwordResetToken, setPasswordResetToken] = useState(
+    () => new URLSearchParams(window.location.search).get('resetToken') || ''
+  );
+  const [currentPage, setCurrentPage] = useState(() => (
+    paymentReturn ? 'bookingResult' : passwordResetToken ? 'auth' : 'landing'
+  ));
+  const [authMode, setAuthMode] = useState(() => (
+    passwordResetToken ? 'resetPassword' : 'login'
+  ));
   const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,7 +89,17 @@ function App() {
     setNotification({ id: Date.now(), title, description });
   };
 
+  const clearPasswordResetToken = () => {
+    setPasswordResetToken('');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('resetToken');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
   const handleNavigateAuth = (mode) => {
+    if (mode === 'login' || mode === 'register') {
+      clearPasswordResetToken();
+    }
     setAuthMode(mode);
     setCurrentPage('auth');
     setMessage('');
@@ -75,6 +107,52 @@ function App() {
       mode === 'login' ? 'Login' : 'Register',
       mode === 'login' ? 'Login form opened.' : 'Registration form opened.'
     );
+  };
+
+  const handleForgotPassword = () => {
+    clearPasswordResetToken();
+    setAuthMode('forgotPassword');
+    setCurrentPage('auth');
+    setMessage('');
+  };
+
+  const handleRequestPasswordReset = async (email) => {
+    setIsSubmitting(true);
+    setMessage('');
+
+    try {
+      await postJson('/auth/forgot-password', { email });
+      setMessage('If an account exists for that email, reset instructions have been sent.');
+    } catch (error) {
+      setMessage(error.message || 'Unable to request a password reset.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async (password) => {
+    if (!passwordResetToken) {
+      setMessage('This password reset link is invalid or expired. Request a new one.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setMessage('');
+
+    try {
+      await postJson('/auth/reset-password', {
+        token: passwordResetToken,
+        password,
+      });
+      clearPasswordResetToken();
+      setAuthMode('login');
+      setForm(initialForm);
+      setMessage('Your password has been reset. You can now log in.');
+    } catch (error) {
+      setMessage(error.message || 'Unable to reset your password.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleToggleFavorite = async (propertyId) => {
@@ -156,7 +234,17 @@ function App() {
 
   let page;
 
-  if (currentPage === 'auth') {
+  if (currentPage === 'bookingResult' && paymentReturn) {
+    page = (
+      <BookingPaymentResultPage
+        bookingId={paymentReturn.bookingId}
+        encodedResponse={paymentReturn.encodedResponse}
+        user={user}
+        onNavigateAuth={handleNavigateAuth}
+        onBrowseProperties={() => setCurrentPage('properties')}
+      />
+    );
+  } else if (currentPage === 'auth') {
     page = (
       <AuthPage
         authMode={authMode}
@@ -164,6 +252,10 @@ function App() {
         message={message}
         isSubmitting={isSubmitting}
         onModeChange={handleNavigateAuth}
+        onForgotPassword={handleForgotPassword}
+        onRequestPasswordReset={handleRequestPasswordReset}
+        onResetPassword={handleResetPassword}
+        passwordResetToken={passwordResetToken}
         onFieldChange={handleChange}
         onSubmit={handleSubmit}
         onBack={() => setCurrentPage('landing')}
@@ -178,6 +270,7 @@ function App() {
         onNavigateAuth={handleNavigateAuth}
         onBrowseProperties={() => setCurrentPage('properties')}
         onViewFavorites={() => setCurrentPage('favorites')}
+        onViewBookings={() => setCurrentPage('myBookings')}
         onOpenAdmin={() => setCurrentPage('adminProperties')}
         onToggleFavorite={handleToggleFavorite}
         onSelectProperty={(property) => {
@@ -196,9 +289,22 @@ function App() {
         onNavigateAuth={handleNavigateAuth}
         onBrowseProperties={() => setCurrentPage('properties')}
         onViewFavorites={() => setCurrentPage('favorites')}
+        onViewBookings={() => setCurrentPage('myBookings')}
         onOpenAdmin={() => setCurrentPage('adminProperties')}
         onToggleFavorite={handleToggleFavorite}
         onBack={() => setCurrentPage('properties')}
+        onLogout={handleLogout}
+      />
+    );
+  } else if (currentPage === 'myBookings' && user) {
+    page = (
+      <MyBookingsPage
+        user={user}
+        onNavigateAuth={handleNavigateAuth}
+        onBrowseProperties={() => setCurrentPage('properties')}
+        onViewFavorites={() => setCurrentPage('favorites')}
+        onViewBookings={() => setCurrentPage('myBookings')}
+        onOpenAdmin={() => setCurrentPage('adminProperties')}
         onLogout={handleLogout}
       />
     );
@@ -207,6 +313,7 @@ function App() {
       <AdminPropertiesPage
         user={user}
         onViewFavorites={() => setCurrentPage('favorites')}
+        onViewBookings={() => setCurrentPage('myBookings')}
         onNavigateAuth={handleNavigateAuth}
         onBrowseProperties={() => setCurrentPage('properties')}
         onOpenAdmin={() => setCurrentPage('adminProperties')}
@@ -221,6 +328,7 @@ function App() {
         onNavigateAuth={handleNavigateAuth}
         onBrowseProperties={() => setCurrentPage('properties')}
         onViewFavorites={() => setCurrentPage('favorites')}
+        onViewBookings={() => setCurrentPage('myBookings')}
         onOpenAdmin={() => setCurrentPage('adminProperties')}
         onLogout={handleLogout}
       />
